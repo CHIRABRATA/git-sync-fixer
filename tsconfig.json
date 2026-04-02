@@ -4,7 +4,8 @@
 		"target": "ES2022",
 		"types": [
 			"node",
-			"vscode"
+			"vscode",
+			"mocha"
 		],
 		"outDir": "out",
 		"lib": [
