@@ -1,26 +1,41 @@
-// The module 'vscode' contains the VS Code extensibility API
-// Import the module and reference it with the alias vscode in your code below
 import * as vscode from 'vscode';
+import { simpleGit } from 'simple-git';
 
-// This method is called when your extension is activated
-// Your extension is activated the very first time the command is executed
 export function activate(context: vscode.ExtensionContext) {
+    let disposable = vscode.commands.registerCommand('git-sync-fixer.helloWorld', async () => {
+        const workspaceRoot = vscode.workspace.workspaceFolders?.[0].uri.fsPath;
+        if (!workspaceRoot) return;
 
-	// Use the console to output diagnostic information (console.log) and errors (console.error)
-	// This line of code will only be executed once when your extension is activated
-	console.log('Congratulations, your extension "git-sync-fixer" is now active!');
+        const git = simpleGit(workspaceRoot);
 
-	// The command has been defined in the package.json file
-	// Now provide the implementation of the command with registerCommand
-	// The commandId parameter must match the command field in package.json
-	const disposable = vscode.commands.registerCommand('git-sync-fixer.helloWorld', () => {
-		// The code you place here will be executed every time your command is executed
-		// Display a message box to the user
-		vscode.window.showInformationMessage('Hello World from git-sync-fixer!');
-	});
+        try {
+            // 1. Force a look at the internet
+            await git.fetch(); 
+            
+            const status = await git.status();
+            
+            // LOGGING FOR YOU: This shows up in the "Debug Console"
+            console.log(`[GitSync Debug] Branch: ${status.current} | Behind: ${status.behind} | Ahead: ${status.ahead}`);
 
-	context.subscriptions.push(disposable);
+            // 2. The Logic
+            if (status.behind > 0) {
+                const selection = await vscode.window.showInformationMessage(
+                    `🚀 GitSync Pro: You are ${status.behind} commits behind!`,
+                    'Update Now (Pull)'
+                );
+
+                if (selection === 'Update Now (Pull)') {
+                    await git.pull();
+                    vscode.window.showInformationMessage("✅ Synchronized!");
+                }
+            } else {
+                vscode.window.showInformationMessage(`✅ You are up to date on [${status.current}]`);
+            }
+
+        } catch (err) {
+            vscode.window.showErrorMessage("GitSync Error: " + err);
+        }
+    });
+
+    context.subscriptions.push(disposable);
 }
-
-// This method is called when your extension is deactivated
-export function deactivate() {}
