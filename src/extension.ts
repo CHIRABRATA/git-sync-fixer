@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
-import * as fs from 'node:fs';
-import * as path from 'node:path';
+import * as fs from 'fs';
+import * as path from 'path';
 import { simpleGit, type SimpleGit, type StatusResult } from 'simple-git';
 
 type Severity = 'info' | 'warning' | 'error';
