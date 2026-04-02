@@ -36,6 +36,8 @@ interface AnalysisResult {
 let lastErrorExplanation = 'No Git error captured yet. Run Analyze Repository or Smart Fix first.';
 let statusBarItem: vscode.StatusBarItem | undefined;
 let autoRefreshTimer: NodeJS.Timeout | undefined;
+let treeProvider: GitSyncTreeDataProvider; // 🎨 For sidebar updates
+let currentAnalysis: AnalysisResult | undefined; // 📊 Cache latest analysis
 
 const issueFixLabels: Record<IssueCode, string> = {
     NOT_GIT_REPOSITORY: 'Initialize repository or open a Git project',
@@ -52,13 +54,106 @@ const issueFixLabels: Record<IssueCode, string> = {
     SYNC_HEALTHY: 'No fixes needed'
 };
 
+// 🎨 Sidebar Tree Data Provider
+class GitSyncTreeDataProvider implements vscode.TreeDataProvider<GitIssueTreeItem> {
+    private _onDidChangeTreeData: vscode.EventEmitter<GitIssueTreeItem | undefined | null | void> = new vscode.EventEmitter<GitIssueTreeItem | undefined | null | void>();
+    readonly onDidChangeTreeData: vscode.Event<GitIssueTreeItem | undefined | null | void> = this._onDidChangeTreeData.event;
+
+    private data: AnalysisResult | undefined;
+
+    public setData(analysis: AnalysisResult) {
+        this.data = analysis;
+        this._onDidChangeTreeData.fire();
+    }
+
+    getTreeItem(element: GitIssueTreeItem): vscode.TreeItem {
+        return element;
+    }
+
+    getChildren(element?: GitIssueTreeItem): Thenable<GitIssueTreeItem[]> {
+        if (!this.data) {
+            return Promise.resolve([]);
+        }
+
+        // Group by severity for better organization
+        if (!element) {
+            const errors = this.data.issues
+                .filter(i => i.severity === 'error')
+                .map(issue => new GitIssueTreeItem(issue, this.data!.root));
+            const warnings = this.data.issues
+                .filter(i => i.severity === 'warning')
+                .map(issue => new GitIssueTreeItem(issue, this.data!.root));
+            const info = this.data.issues
+                .filter(i => i.severity === 'info')
+                .map(issue => new GitIssueTreeItem(issue, this.data!.root));
+
+            return Promise.resolve([...errors, ...warnings, ...info]);
+        }
+
+        return Promise.resolve([]);
+    }
+}
+
+// Tree item with action button support
+class GitIssueTreeItem extends vscode.TreeItem {
+    constructor(private issue: GitIssue, private root: string) {
+        super(issue.title, vscode.TreeItemCollapsibleState.None);
+
+        // Set icons and colors based on severity
+        if (issue.severity === 'error') {
+            this.iconPath = new vscode.ThemeIcon('error', new vscode.ThemeColor('errorForeground'));
+        } else if (issue.severity === 'warning') {
+            this.iconPath = new vscode.ThemeIcon('warning', new vscode.ThemeColor('warningForeground'));
+        } else {
+            this.iconPath = new vscode.ThemeIcon('info');
+        }
+
+        this.description = issue.detail;
+        this.tooltip = new vscode.MarkdownString(`**${issue.title}**\n\n${issue.detail}`);
+
+        // Add action button if actionable
+        if (issue.actionable && issue.code !== 'SYNC_HEALTHY') {
+            this.command = {
+                title: 'Fix This Issue',
+                command: 'git-sync-fixer.fixIssue',
+                arguments: [issue]
+            };
+
+            // Add a context menu action
+            this.contextValue = `issue-${issue.code}`;
+        }
+    }
+}
+
 export function activate(context: vscode.ExtensionContext) {
     statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
     statusBarItem.command = 'git-sync-fixer.smartFix';
     context.subscriptions.push(statusBarItem);
 
+    // 🎨 Initialize sidebar tree provider
+    treeProvider = new GitSyncTreeDataProvider();
+    const treeView = vscode.window.createTreeView('gitsync-status', {
+        treeDataProvider: treeProvider,
+        showCollapseAll: true
+    });
+    context.subscriptions.push(treeView);
+
     context.subscriptions.push(vscode.commands.registerCommand('git-sync-fixer.analyzeRepository', async () => {
         await analyzeAndDisplay(true);
+    }));
+
+    // 🚀 New: Direct fix from sidebar - ONE-CLICK solving!
+    context.subscriptions.push(vscode.commands.registerCommand('git-sync-fixer.fixIssue', async (issue: GitIssue) => {
+        await runWithErrorHandling(async () => {
+            const root = getWorkspaceRoot();
+            if (!root) {
+                return;
+            }
+
+            vscode.window.showInformationMessage(`🔧 Fixing: ${issue.title}...`);
+            await applySmartFix(root, issue);
+            await analyzeAndDisplay(false);
+        });
     }));
 
     context.subscriptions.push(vscode.commands.registerCommand('git-sync-fixer.smartFix', async () => {
@@ -68,8 +163,12 @@ export function activate(context: vscode.ExtensionContext) {
                 return;
             }
 
-            const analysis = await analyzeRepository(root, true);
-            const actionable = analysis.issues.filter((issue) => issue.actionable);
+            if (!currentAnalysis) {
+                vscode.window.showWarningMessage('No analysis data. Run Analyze Repository first.');
+                return;
+            }
+
+            const actionable = currentAnalysis.issues.filter((issue) => issue.actionable);
 
             if (actionable.length === 0) {
                 vscode.window.showInformationMessage('GitSync Pro: No actionable sync issues found.');
@@ -146,6 +245,8 @@ async function analyzeAndDisplay(showDialog: boolean): Promise<void> {
         }
 
         const analysis = await analyzeRepository(root, true);
+        currentAnalysis = analysis;
+        treeProvider.setData(analysis);
         renderStatusBar(analysis);
 
         if (showDialog) {

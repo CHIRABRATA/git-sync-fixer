@@ -14,7 +14,8 @@
     "onCommand:git-sync-fixer.analyzeRepository",
     "onCommand:git-sync-fixer.smartFix",
     "onCommand:git-sync-fixer.syncNow",
-    "onCommand:git-sync-fixer.explainLastError"
+    "onCommand:git-sync-fixer.explainLastError",
+    "onCommand:git-sync-fixer.fixIssue"
   ],
   "main": "./out/extension.js",
   "contributes": {
@@ -29,7 +30,7 @@
     },
     "views": {
       "gitsync-explorer": [
-        {
+        {"icon": "$(sync)",
           "id": "gitsync-status",
           "name": "Sync Status"
         }
@@ -51,6 +52,11 @@
       {
         "command": "git-sync-fixer.explainLastError",
         "title": "GitSync Pro: Explain Last Error"
+      },
+      {
+        "command": "git-sync-fixer.fixIssue",
+        "title": "GitSync Pro: Fix Issue",
+        "when": "view == gitsync-status"
       }
     ],
     "configuration": {
