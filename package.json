@@ -1,23 +1,79 @@
 {
   "name": "git-sync-fixer",
-  "displayName": "git-sync-fixer",
+  "displayName": "GitSync Pro",
   "description": "\"Automatically detect and fix Git sync issues, resolve upstream tracking confusion, and update your code with one click.\"",
   "version": "0.0.1",
   "engines": {
     "vscode": "^1.110.0"
   },
   "categories": [
-    "Other"
+    "SCM Providers"
   ],
-  "activationEvents": [],
+  "activationEvents": [
+    "onStartupFinished",
+    "onCommand:git-sync-fixer.analyzeRepository",
+    "onCommand:git-sync-fixer.smartFix",
+    "onCommand:git-sync-fixer.syncNow",
+    "onCommand:git-sync-fixer.explainLastError"
+  ],
   "main": "./out/extension.js",
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "gitsync-explorer",
+          "title": "GitSync Pro",
+          "icon": "$(sync)"
+        }
+      ]
+    },
+    "views": {
+      "gitsync-explorer": [
+        {
+          "id": "gitsync-status",
+          "name": "Sync Status"
+        }
+      ]
+    },
     "commands": [
       {
-        "command": "git-sync-fixer.helloWorld",
-        "title": "Hello World"
+        "command": "git-sync-fixer.analyzeRepository",
+        "title": "GitSync Pro: Analyze Repository"
+      },
+      {
+        "command": "git-sync-fixer.smartFix",
+        "title": "GitSync Pro: Smart Fix"
+      },
+      {
+        "command": "git-sync-fixer.syncNow",
+        "title": "GitSync Pro: Sync Now"
+      },
+      {
+        "command": "git-sync-fixer.explainLastError",
+        "title": "GitSync Pro: Explain Last Error"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "GitSync Pro",
+      "properties": {
+        "gitSyncPro.autoDetectOnStartup": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically analyze the current repository when VS Code starts."
+        },
+        "gitSyncPro.autoDetectIntervalMinutes": {
+          "type": "number",
+          "default": 10,
+          "minimum": 0,
+          "description": "How often to re-check repository sync health. Set to 0 to disable periodic checks."
+        },
+        "gitSyncPro.showStatusBar": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show live Git sync health in the status bar."
+        }
+      }
+    }
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",

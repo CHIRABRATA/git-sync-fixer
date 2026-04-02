@@ -1,73 +1,61 @@
-# git-sync-fixer README
+# GitSync Pro (git-sync-fixer)
 
-This is the README for your extension "git-sync-fixer". After writing up a brief description, we recommend including the following sections.
+GitSync Pro is a VS Code extension focused on Git sync pain points. It detects common repository state problems, offers guided fixes, shows live health status, and explains Git errors in plain language.
 
-## Features
+## Core Features
 
-Describe specific features of your extension including screenshots of your extension in action. Image paths are relative to this README file.
+- Auto-detection of sync problems on startup and on interval.
+- Smart fixes for common Git issues.
+- Live state display in the status bar.
+- Human-friendly error explanations for failed Git commands.
 
-For example if there is an image subfolder under your extension project workspace:
+## What It Detects
 
-\!\[feature X\]\(images/feature-x.png\)
+- Not a Git repository.
+- Detached HEAD.
+- No upstream tracking branch.
+- Behind remote.
+- Ahead of remote.
+- Diverged branch history.
+- Merge conflicts.
+- Dirty working tree.
+- Merge/rebase/cherry-pick in progress.
 
-> Tip: Many popular extensions utilize animations. This is an excellent way to show off your extension! We recommend short, focused animations that are easy to follow.
+## Commands
 
-## Requirements
+- `GitSync Pro: Analyze Repository`
+- `GitSync Pro: Smart Fix`
+- `GitSync Pro: Sync Now`
+- `GitSync Pro: Explain Last Error`
 
-If you have any requirements or dependencies, add a section describing those and how to install and configure them.
+## Smart Fix Actions
+
+- Set upstream (`git push --set-upstream ...`).
+- Pull updates (with optional rebase strategy).
+- Push local commits.
+- Guide conflict resolution through Source Control.
+- Exit detached HEAD by checking out a branch.
+- Continue/abort merge, rebase, or cherry-pick.
+- Stash local changes before sensitive sync operations.
 
 ## Extension Settings
 
-Include if your extension adds any VS Code settings through the `contributes.configuration` extension point.
+- `gitSyncPro.autoDetectOnStartup` (default: `true`)
+- `gitSyncPro.autoDetectIntervalMinutes` (default: `10`, set `0` to disable periodic checks)
+- `gitSyncPro.showStatusBar` (default: `true`)
 
-For example:
+## Requirements
 
-This extension contributes the following settings:
+- Git installed and available on PATH.
+- A workspace folder open in VS Code.
 
-* `myExtension.enable`: Enable/disable this extension.
-* `myExtension.thing`: Set to `blah` to do something.
+## Known Limitations
 
-## Known Issues
-
-Calling out known issues can help limit users opening duplicate issues against your extension.
+- This extension focuses on sync and repository-state problems, not every advanced Git workflow.
+- Automatic fixes are intentionally conservative for safety.
 
 ## Release Notes
 
-Users appreciate release notes as you update your extension.
+### 0.0.1
 
-### 1.0.0
-
-Initial release of ...
-
-### 1.0.1
-
-Fixed issue #.
-
-### 1.1.0
-
-Added features X, Y, and Z.
-
----
-
-## Following extension guidelines
-
-Ensure that you've read through the extensions guidelines and follow the best practices for creating your extension.
-
-* [Extension Guidelines](https://code.visualstudio.com/api/references/extension-guidelines)
-
-## Working with Markdown
-
-You can author your README using Visual Studio Code. Here are some useful editor keyboard shortcuts:
-
-* Split the editor (`Cmd+\` on macOS or `Ctrl+\` on Windows and Linux).
-* Toggle preview (`Shift+Cmd+V` on macOS or `Shift+Ctrl+V` on Windows and Linux).
-* Press `Ctrl+Space` (Windows, Linux, macOS) to see a list of Markdown snippets.
-
-## For more information
-
-* [Visual Studio Code's Markdown Support](http://code.visualstudio.com/docs/languages/markdown)
-* [Markdown Syntax Reference](https://help.github.com/articles/markdown-basics/)
-
-**Enjoy!**
-"Update from the cloud!".
-iegf igfiug 
+- Initial feature-complete implementation of detection, smart fixes, status display, and error explanations.
