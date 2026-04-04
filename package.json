@@ -13,6 +13,7 @@
     "onStartupFinished",
     "onCommand:git-sync-fixer.analyzeRepository",
     "onCommand:git-sync-fixer.smartFix",
+    "onCommand:git-sync-fixer.autoFixAll",
     "onCommand:git-sync-fixer.syncNow",
     "onCommand:git-sync-fixer.explainLastError",
     "onCommand:git-sync-fixer.fixIssue"
@@ -44,6 +45,10 @@
       {
         "command": "git-sync-fixer.smartFix",
         "title": "GitSync Pro: Smart Fix"
+      },
+      {
+        "command": "git-sync-fixer.autoFixAll",
+        "title": "GitSync Pro: Auto-Fix All Issues (One-Click)"
       },
       {
         "command": "git-sync-fixer.syncNow",
@@ -79,6 +84,15 @@
           "description": "Show live Git sync health in the status bar."
         }
       }
+    },
+    "menus": {
+      "view/item/context": [
+        {
+          "command": "git-sync-fixer.fixIssue",
+          "when": "view == gitsync-status && viewItem =~ /issue-/",
+          "group": "inline"
+        }
+      ]
     }
   },
   "scripts": {
