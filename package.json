@@ -3,6 +3,13 @@
   "displayName": "GitSync Pro",
   "description": "\"Automatically detect and fix Git sync issues, resolve upstream tracking confusion, and update your code with one click.\"",
   "version": "0.0.1",
+  "license": "MIT",
+  "icon": "icon.png",
+  "publisher": "chirabrata-dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CHIRABRATA/git-sync-fixer.git"
+  },
   "engines": {
     "vscode": "^1.110.0"
   },
