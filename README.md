@@ -196,6 +196,15 @@ A: No—GitSync Pro handles common issues. For advanced workflows, use Git direc
 **Q: Is it safe for production branches?**  
 A: Yes! Uses safe strategies (auto-rebase, no force-push, current-branch conflict resolution).
 
+## 🤝 Contributing
+
+Contributions are welcome!
+
+1. Fork the repository
+2. Create a feature/fix branch
+3. Make your changes and test locally
+4. Open a pull request with a clear description
+
 ## 📄 License
 
 MIT
