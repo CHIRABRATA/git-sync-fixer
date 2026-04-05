@@ -463,6 +463,23 @@ async function analyzeRepository(root: string, doFetch: boolean): Promise<Analys
 }
 
 // 🎯 Auto-fix all issues in intelligent sequence without user prompts
+// 🛡️ Check if a branch is shared (protected or has remote commits)
+async function isSharedBranch(git: SimpleGit, branch: string): Promise<boolean> {
+    const protectedBranches = ['main', 'master', 'develop', 'release'];
+    if (protectedBranches.includes(branch)) {
+        return true;
+    }
+
+    // Check if others have commits on this remote branch
+    try {
+        const log = await git.raw(['log', `origin/${branch}`, '--oneline', '-1']);
+        return log.trim().length > 0;
+    } catch {
+        return false;
+    }
+}
+
+// 🎯 Auto-fix all issues in intelligent sequence without user prompts
 async function autoFixAllIssues(
     root: string,
     issues: GitIssue[],
@@ -521,23 +538,34 @@ async function autoFixAllIssues(
                 }
 
                 case 'NO_UPSTREAM': {
-                    // Auto-set upstream to origin
+                    // 🛡️ Only set tracking, never auto-push in collaborative context
                     const status = await git.status();
                     const current = status.current;
                     if (current) {
                         try {
-                            await git.push(['--set-upstream', 'origin', current]);
-                        } catch {
-                            // If push fails, just try to set without pushing
                             await git.raw(['branch', '--set-upstream-to', `origin/${current}`, current]);
+                        } catch {
+                            // Remote branch doesn't exist yet — don't auto-push, just warn
+                            vscode.window.showWarningMessage(
+                                `GitSync Pro: No remote branch for '${current}'. ` +
+                                `Push manually when ready to share with the team.`
+                            );
                         }
                     }
                     break;
                 }
 
                 case 'MERGE_IN_PROGRESS': {
-                    // Auto-abort merge to unblock
-                    await git.raw(['merge', '--abort']);
+                    // 🛡️ Confirm before aborting in-progress operations
+                    const confirm = await vscode.window.showWarningMessage(
+                        'A merge is in progress. Aborting will lose all conflict resolutions so far. Continue?',
+                        { modal: true },
+                        'Abort Merge',
+                        'Cancel'
+                    );
+                    if (confirm === 'Abort Merge') {
+                        await git.raw(['merge', '--abort']);
+                    }
                     break;
                 }
 
@@ -554,25 +582,27 @@ async function autoFixAllIssues(
                 }
 
                 case 'CONFLICTS': {
-                    // Auto-resolve conflicts: take current (ours) version
+                    // 🛡️ Never auto-resolve — open the merge tool instead
+                    await vscode.commands.executeCommand('workbench.view.scm');
                     const status = await git.status();
-                    for (const file of status.conflicted) {
-                        await git.raw(['checkout', '--ours', file]);
-                        await git.add(file);
-                    }
-                    // Auto-complete the merge
-                    const mergeMsg = 'Auto-resolved conflicts via GitSync Pro';
-                    try {
-                        await git.commit(mergeMsg);
-                    } catch {
-                        // Merge might be already completed
-                    }
-                    break;
+                    vscode.window.showWarningMessage(
+                        `GitSync Pro: ${status.conflicted.length} conflict(s) require manual review. ` +
+                        `Auto-resolution is disabled to protect your teammates' work.`
+                    );
+                    break; // Do NOT auto-commit or take --ours
                 }
 
                 case 'DIVERGED': {
-                    // Auto-rebase to reconcile diverged history
-                    await git.pull(['--rebase', '--autostash']);
+                    // 🛡️ Guard shared branches from rebase
+                    const status = await git.status();
+                    const shared = await isSharedBranch(git, status.current ?? '');
+                    if (shared) {
+                        // Merge instead of rebase on shared branches
+                        await git.pull(['--no-rebase', '--autostash']);
+                    } else {
+                        // Safe to rebase on local branches
+                        await git.pull(['--rebase', '--autostash']);
+                    }
                     break;
                 }
 
@@ -600,15 +630,19 @@ async function autoFixAllIssues(
         }
     }
 
-    // Restore stashed changes if we stashed them
+    // 🛡️ Restore stashed changes with safe conflict detection
     if (stashedChanges) {
         try {
             const stashList = await git.stashList();
             if (stashList.total > 0) {
                 await git.stash(['pop']);
             }
-        } catch {
-            // Stash pop might fail if there are conflicts, but that's okay
+        } catch (error) {
+            // Stash pop conflicted — leave stash intact and warn
+            vscode.window.showWarningMessage(
+                'GitSync Pro: Could not restore stashed changes due to conflicts. ' +
+                'Run "git stash pop" manually after resolving. Your stash is safe.'
+            );
         }
     }
 }
