@@ -2,7 +2,7 @@
   "name": "git-sync-fixer",
   "displayName": "GitSync Pro",
   "description": "\"Automatically detect and fix Git sync issues, resolve upstream tracking confusion, and update your code with one click.\"",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "license": "MIT",
   "icon": "icon.png",
   "publisher": "chirabrata-dev",
@@ -11,7 +11,7 @@
     "url": "https://github.com/CHIRABRATA/git-sync-fixer.git"
   },
   "engines": {
-    "vscode": "^1.110.0"
+    "vscode": "^1.109.0"
   },
   "categories": [
     "SCM Providers"
@@ -113,7 +113,7 @@
   "devDependencies": {
     "@types/mocha": "^10.0.10",
     "@types/node": "22.x",
-    "@types/vscode": "^1.110.0",
+    "@types/vscode": "^1.109.0",
     "@vscode/test-cli": "^0.0.12",
     "@vscode/test-electron": "^2.5.2",
     "eslint": "^9.39.3",
