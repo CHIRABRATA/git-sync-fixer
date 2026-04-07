@@ -1,4 +1,4 @@
-# GitSync Pro 🚀
+ # GitSync Pro 🚀
 <img width="447" height="534" alt="Screenshot 2026-04-05 002737" src="https://github.com/user-attachments/assets/5aa76ced-c312-477b-a524-6172c4f1dd96" />
 
 **Automatically detect and fix Git sync issues with one click!**
