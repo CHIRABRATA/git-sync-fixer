@@ -2,7 +2,7 @@
   "name": "git-sync-fixer",
   "displayName": "GitSync Pro",
   "description": "\"Automatically detect and fix Git sync issues, resolve upstream tracking confusion, and update your code with one click.\"",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "license": "MIT",
   "icon": "icon.png",
   "publisher": "chirabrata-dev",
