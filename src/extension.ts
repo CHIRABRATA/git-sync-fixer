@@ -613,7 +613,13 @@ async function autoFixAllIssues(
                 }
 
                 case 'AHEAD_OF_REMOTE': {
-                    // Auto-push local commits
+                    // 🛡️ Safety check: Only auto-push if NOT behind remote
+                    const status = await git.status();
+                    if (status.behind > 0) {
+                        // Auto-pull first to sync with remote before pushing
+                        await git.pull(['--autostash']);
+                    }
+                    // Now safe to push
                     await git.push();
                     break;
                 }
@@ -678,6 +684,28 @@ async function applySmartFix(root: string, issue: GitIssue): Promise<void> {
         }
 
         case 'AHEAD_OF_REMOTE': {
+            // 🛡️ Check for unpulled changes before pushing
+            const status = await git.status();
+            if (status.behind > 0) {
+                const choice = await vscode.window.showWarningMessage(
+                    `⚠️ WARNING: You have ${status.behind} unpulled commit(s) from remote. ` +
+                    'You must pull these changes before pushing to avoid conflicts with teammates.',
+                    { modal: true },
+                    'Pull First (Recommended)',
+                    'Push Anyway (⚠️ Risky)',
+                    'Cancel'
+                );
+
+                if (choice === 'Pull First (Recommended)') {
+                    await safePull(root, false);
+                    await git.push();
+                    void vscode.window.showInformationMessage('GitSync Pro: Pulled updates and pushed local commits successfully.');
+                    return;
+                } else if (choice !== 'Push Anyway (⚠️ Risky)') {
+                    return;
+                }
+            }
+            
             await git.push();
             void vscode.window.showInformationMessage('GitSync Pro: Pushed local commits successfully.');
             return;
@@ -819,12 +847,39 @@ async function runSyncNow(root: string): Promise<void> {
         await safePull(root, false);
     }
 
-    if (status.ahead > 0) {
-        await git.push();
-        void vscode.window.showInformationMessage('GitSync Pro: Pushed local commits.');
+    // Re-fetch to ensure we have latest remote state before pushing
+    await git.fetch(['--prune']);
+    const finalStatus = await git.status();
+
+    if (finalStatus.ahead > 0) {
+        // 🛡️ Safety check: warn if still behind after pull attempt
+        if (finalStatus.behind > 0) {
+            const choice = await vscode.window.showWarningMessage(
+                `⚠️ WARNING: You have ${finalStatus.behind} unpulled commit(s) from remote. ` +
+                'Pushing now will sync your commits but you will still miss your teammates\' changes.',
+                { modal: true },
+                'Pull & Push',
+                'Push Anyway (⚠️ Risky)',
+                'Cancel'
+            );
+
+            if (choice === 'Pull & Push') {
+                await safePull(root, false);
+                await git.push();
+                void vscode.window.showInformationMessage('GitSync Pro: Synced all changes successfully.');
+            } else if (choice !== 'Push Anyway (⚠️ Risky)') {
+                return;
+            } else {
+                await git.push();
+                void vscode.window.showInformationMessage('GitSync Pro: Pushed local commits (⚠️ Unpulled changes remain).');
+            }
+        } else {
+            await git.push();
+            void vscode.window.showInformationMessage('GitSync Pro: Pushed local commits.');
+        }
     }
 
-    if (status.behind === 0 && status.ahead === 0) {
+    if (finalStatus.behind === 0 && finalStatus.ahead === 0) {
         void vscode.window.showInformationMessage('GitSync Pro: Already up to date.');
     }
 }
