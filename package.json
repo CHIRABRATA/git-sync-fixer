@@ -2,10 +2,18 @@
   "name": "git-sync-fixer",
   "displayName": "GitSync Pro",
   "description": "\"Automatically detect and fix Git sync issues, resolve upstream tracking confusion, and update your code with one click.\"",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "license": "MIT",
   "icon": "icon.png",
   "publisher": "chirabrata-dev",
+  "keywords": [
+    "git",
+    "github",
+    "sync",
+    "fix",
+    "conflict",
+    "scm"
+  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/CHIRABRATA/git-sync-fixer.git"
@@ -17,13 +25,7 @@
     "SCM Providers"
   ],
   "activationEvents": [
-    "onStartupFinished",
-    "onCommand:git-sync-fixer.analyzeRepository",
-    "onCommand:git-sync-fixer.smartFix",
-    "onCommand:git-sync-fixer.autoFixAll",
-    "onCommand:git-sync-fixer.syncNow",
-    "onCommand:git-sync-fixer.explainLastError",
-    "onCommand:git-sync-fixer.fixIssue"
+    "onStartupFinished"
   ],
   "main": "./out/extension.js",
   "contributes": {
